@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusFlow</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <span class="logo">🍅 FocusFlow</span>
+      <button id="open-options" class="icon-btn" title="Настройки" aria-label="Настройки">⚙</button>
+    </header>
+
+    <main>
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="52" />
+          <circle id="progress" class="progress" cx="60" cy="60" r="52" />
+        </svg>
+        <div class="ring-text">
+          <div id="time" class="time">25:00</div>
+          <div id="phase" class="phase">Готов</div>
+        </div>
+      </div>
+
+      <div id="cycle" class="cycle" aria-label="Сесии до дълга почивка"></div>
+
+      <div class="controls">
+        <button id="primary" class="btn primary">Старт</button>
+        <button id="skip" class="btn" title="Пропусни фазата">⏭</button>
+        <button id="reset" class="btn" title="Нулирай">↺</button>
+      </div>
+
+      <section class="today">
+        <div><strong id="stat-sessions">0</strong><span>сесии днес</span></div>
+        <div><strong id="stat-minutes">0</strong><span>мин фокус</span></div>
+        <div><strong id="stat-blocked">0</strong><span>блокирани</span></div>
+      </section>
+
+      <button id="block-site" class="btn wide">🚫 Блокирай този сайт</button>
+      <p id="message" class="message" role="status"></p>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

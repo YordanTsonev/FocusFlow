@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusFlow – Настройки</title>
+    <meta name="manifest.open_in_tab" content="true" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>🍅 FocusFlow <span>настройки</span></h1>
+
+      <section class="card">
+        <h2>⏱ Таймер</h2>
+        <form id="timer-form" novalidate>
+          <div class="grid">
+            <label>Фокус (мин)
+              <input type="number" name="focusMinutes" min="1" max="180" required />
+            </label>
+            <label>Кратка почивка (мин)
+              <input type="number" name="shortBreakMinutes" min="1" max="60" required />
+            </label>
+            <label>Дълга почивка (мин)
+              <input type="number" name="longBreakMinutes" min="1" max="120" required />
+            </label>
+            <label>Сесии до дълга почивка
+              <input type="number" name="sessionsBeforeLongBreak" min="1" max="12" required />
+            </label>
+          </div>
+          <label class="check"><input type="checkbox" name="notifications" /> Показвай известия</label>
+          <label class="check"><input type="checkbox" name="autoStartNext" /> Автоматично стартирай следващата фаза</label>
+          <div class="row">
+            <button type="submit" class="btn primary">Запази</button>
+            <span id="timer-msg" class="msg" role="status"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>🚫 Блокирани сайтове</h2>
+        <p class="hint">Блокират се само по време на <b>фокус</b> сесия. Поддомейните също се блокират (m.youtube.com).</p>
+        <form id="site-form" class="row" novalidate>
+          <input id="site-input" type="text" placeholder="напр. youtube.com или https://www.reddit.com/r/..." autocomplete="off" />
+          <button type="submit" class="btn primary">Добави</button>
+        </form>
+        <p id="site-msg" class="msg" role="status"></p>
+        <ul id="site-list" class="sites"></ul>
+      </section>
+
+      <section class="card">
+        <h2>📊 Последните 7 дни</h2>
+        <div id="chart" class="chart"></div>
+        <div id="totals" class="totals"></div>
+        <div class="row">
+          <button id="reset-stats" class="btn danger">Изчисти статистиката</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>💾 Резервно копие</h2>
+        <p class="hint">Експортирай настройките като JSON файл или ги импортирай на друг компютър.</p>
+        <div class="row">
+          <button id="export" class="btn">Експорт</button>
+          <label class="btn">Импорт<input id="import" type="file" accept="application/json,.json" hidden /></label>
+          <span id="backup-msg" class="msg" role="status"></span>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
