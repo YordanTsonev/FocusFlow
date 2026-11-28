@@ -1,7 +1,3 @@
-/**
- * Съобщенията между компонентите (popup / options / content script -> background).
- * Обединен тип (discriminated union) – TypeScript проверява полетата по `type`.
- */
 import { browser } from 'wxt/browser';
 import type { TimerState } from './store';
 
@@ -19,7 +15,6 @@ export type Response =
   | { ok: true; state?: TimerState; blocked?: string | null; endsAt?: number | null }
   | { ok: false; error: string };
 
-/** Изпраща съобщение до background и връща отговора с обработка на грешки. */
 export async function send(msg: Message): Promise<Response> {
   try {
     const res = (await browser.runtime.sendMessage(msg)) as Response | undefined;

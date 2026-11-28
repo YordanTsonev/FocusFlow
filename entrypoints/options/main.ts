@@ -1,7 +1,4 @@
-/**
- * Страница с настройки (options_ui). Отваря се от ⚙ в popup-а или от
- * chrome://extensions → Details → Extension options.
- */
+
 import { getSettings, settingsItem, statsItem, type Settings } from '@/utils/store';
 import { dayKey, normalizeDomain } from '@/utils/domain';
 import { validateSettings } from '@/utils/validate';

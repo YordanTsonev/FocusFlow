@@ -1,14 +1,4 @@
-/**
- * Фонов процес (в MV3 – service worker).
- *
- * Той е „единственият източник на истина“ за таймера:
- *  - приема команди от popup-а чрез runtime.onMessage;
- *  - планира края на фазата с browser.alarms (alarm-ите оцеляват, дори когато
- *    service worker-ът бъде спрян от браузъра след ~30 s бездействие);
- *  - пази цялото състояние в storage, а не в променливи, по същата причина;
- *  - показва известия и обновява значката (badge) върху иконата;
- *  - отговаря на content script-а дали текущият сайт трябва да се блокира.
- */
+
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import type { Message, Response } from '@/utils/messages';
@@ -29,28 +19,25 @@ const PHASE_END_ALARM = 'phase-end';
 const BADGE_ALARM = 'badge-tick';
 
 export default defineBackground(() => {
-  // --- Съобщения от popup / options / content script ---
   browser.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
     handleMessage(msg)
       .then(sendResponse)
       .catch((e) => sendResponse({ ok: false, error: String(e?.message ?? e) } satisfies Response));
-    return true; // казваме на браузъра, че ще отговорим асинхронно
+    return true;
   });
 
-  // --- Alarm-и ---
   browser.alarms.onAlarm.addListener(async (alarm) => {
     if (alarm.name === PHASE_END_ALARM) await completePhase();
     else if (alarm.name === BADGE_ALARM) await updateBadge();
   });
 
-  // --- Жизнен цикъл ---
+
   browser.runtime.onInstalled.addListener(async ({ reason }) => {
     if (reason === 'install') await browser.runtime.openOptionsPage();
     await catchUp();
   });
   browser.runtime.onStartup.addListener(catchUp);
 
-  // При всяка промяна на състоянието на таймера обновяваме значката.
   timerItem.watch(() => void updateBadge());
 });
 
@@ -108,7 +95,6 @@ async function handleMessage(msg: Message): Promise<Response> {
   }
 }
 
-/** Стартира (или продължава) фаза и планира alarm за края ѝ. */
 async function startPhase(phase: Phase, cycleCount: number, remainingMs: number | null): Promise<TimerState> {
   const settings = await getSettings();
   const duration = remainingMs ?? phaseMinutes(phase, settings) * 60_000;
@@ -121,7 +107,6 @@ async function startPhase(phase: Phase, cycleCount: number, remainingMs: number 
   return state;
 }
 
-/** Край на фаза: статистика, известие, преминаване към следващата фаза. */
 async function completePhase({ skipped = false } = {}): Promise<void> {
   const t = await timerItem.getValue();
   if (t.phase === 'idle') return;
@@ -155,7 +140,6 @@ async function completePhase({ skipped = false } = {}): Promise<void> {
   if (settings.autoStartNext) {
     await startPhase(next, cycle, null);
   } else {
-    // Следващата фаза чака потребителя да натисне „Старт“.
     await timerItem.setValue({
       phase: next,
       endsAt: null,
@@ -166,15 +150,11 @@ async function completePhase({ skipped = false } = {}): Promise<void> {
   await updateBadge();
 }
 
-/**
- * Ако браузърът е бил затворен/заспал и крайният момент е минал,
- * без alarm-ът да се е изпълнил – приключваме фазата сега.
- */
+
 async function catchUp(): Promise<void> {
   const t = await timerItem.getValue();
   if (t.endsAt !== null && t.endsAt <= Date.now()) await completePhase();
   else if (t.endsAt !== null) {
-    // Гарантираме, че alarm-ът съществува (напр. след обновяване на разширението).
     const alarm = await browser.alarms.get(PHASE_END_ALARM);
     if (!alarm) await browser.alarms.create(PHASE_END_ALARM, { when: t.endsAt });
     await browser.alarms.create(BADGE_ALARM, { periodInMinutes: 0.5 });
@@ -230,7 +210,6 @@ const BADGE_COLORS: Record<Phase, string> = {
   longBreak: '#0284c7',
 };
 
-/** Значката върху иконата показва оставащите минути (или „II“ при пауза). */
 async function updateBadge() {
   const t = await timerItem.getValue();
   let text = '';
@@ -238,7 +217,6 @@ async function updateBadge() {
     if (t.endsAt !== null) text = String(Math.max(1, Math.ceil((t.endsAt - Date.now()) / 60_000)));
     else text = 'II';
   }
-  // MV3 (Chrome) използва `action`, MV2 (Firefox) – `browserAction`.
   const action = browser.action ?? browser.browserAction;
   await action.setBadgeText({ text });
   await action.setBadgeBackgroundColor({ color: BADGE_COLORS[t.phase] });

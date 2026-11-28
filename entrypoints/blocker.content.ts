@@ -1,14 +1,4 @@
-/**
- * Content script – изпълнява се във всяка отворена страница.
- *
- * Пита background-а „блокиран ли е този сайт в момента?“ и ако да, покрива
- * страницата с overlay. Overlay-ят живее в Shadow DOM, за да не се смесват
- * стиловете на сайта с нашите (и обратно).
- *
- * Content script-ът следи storage за промени (старт/пауза на таймера, промяна
- * в списъка със сайтове) и проверява отново – така блокирането се включва/
- * изключва веднага, без презареждане на страницата.
- */
+
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { send } from '@/utils/messages';
 import { settingsItem, timerItem } from '@/utils/store';
@@ -32,7 +22,7 @@ export default defineContentScript({
 
     async function check() {
       const res = await send({ type: 'CHECK_BLOCK', hostname: location.hostname });
-      if (!res.ok) return; // background недостъпен – не блокираме „на сляпо“
+      if (!res.ok) return;
       if (res.blocked && res.endsAt) show(res.blocked, res.endsAt);
       else hide();
     }
@@ -44,7 +34,6 @@ export default defineContentScript({
       const style = document.createElement('style');
       style.textContent = CSS;
       const root = document.createElement('div');
-      // Статичен HTML без интерполация; динамичните текстове се слагат по-долу с textContent.
       root.innerHTML = `
         <div class="backdrop" role="dialog" aria-modal="true" aria-labelledby="ff-title">
           <div class="card">
@@ -60,7 +49,6 @@ export default defineContentScript({
           </div>
         </div>`;
       shadow.append(style, root);
-      // textContent вместо innerHTML за динамични стойности – без риск от HTML инжекция.
       shadow.querySelector('.domain')!.textContent = `${domain} е блокиран до края на фокус сесията.`;
       shadow.querySelector('.quote')!.textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)] ?? '';
       const timerEl = shadow.querySelector('.timer')!;
@@ -85,8 +73,6 @@ export default defineContentScript({
       };
       tick();
       countdown = window.setInterval(tick, 1000);
-
-      // При document_start <body> може още да не съществува – закачаме към <html>.
       document.documentElement.appendChild(host);
       document.documentElement.style.setProperty('overflow', 'hidden', 'important');
       pauseMedia();
@@ -99,18 +85,13 @@ export default defineContentScript({
       host = null;
       document.documentElement.style.removeProperty('overflow');
     }
-
-    /** Спира видео/аудио, което може да е започнало под overlay-я. */
     function pauseMedia() {
       document.querySelectorAll<HTMLMediaElement>('video, audio').forEach((m) => m.pause());
     }
 
     void check();
-    // Реагираме на промени, направени от popup/options/background.
     const unwatchTimer = timerItem.watch(() => void check());
     const unwatchSettings = settingsItem.watch(() => void check());
-
-    // WXT ctx: почистваме при обновяване/премахване на разширението.
     ctx.onInvalidated(() => {
       unwatchTimer();
       unwatchSettings();
