@@ -73,26 +73,6 @@ npm run zip          # .output/focusflow-<версия>-chrome.zip
 npm run zip:firefox  # .output/focusflow-<версия>-firefox.zip + sources.zip
 ```
 
-##  Архитектура
-
-```
-entrypoints/
-├── background.ts          # service worker: таймер, alarms, известия, badge, решава кое е блокирано
-├── blocker.content.ts     # content script във всяка страница: показва overlay-я
-├── popup/                 # интерфейсът при клик върху иконата
-│   ├── index.html · main.ts · style.css
-└── options/               # страница с настройки, списък със сайтове, статистика, backup
-    ├── index.html · main.ts · style.css
-utils/
-├── store.ts               # дефиниции на всички данни в storage (типове + стойности по подразбиране)
-├── messages.ts            # типовете съобщения между компонентите + helper `send()`
-├── domain.ts              # нормализиране/валидация на домейни, съвпадение, форматиране на време
-└── validate.ts            # валидация на настройки (формата и импорта от JSON)
-tests/domain.test.ts       # 19 unit теста за чистите функции
-public/icon/               # иконите (WXT ги добавя автоматично в manifest-а)
-wxt.config.ts              # manifest: име, разрешения, Firefox-специфични ключове
-```
-
 ```mermaid
 flowchart LR
   P[Popup] -- "START / PAUSE / SKIP / RESET" --> B[Background<br/>service worker]
@@ -104,18 +84,6 @@ flowchart LR
   C <-. "watch()" .-> S
   O[Options] <--> S
 ```
-
-### Как работи – по механизми
-
-| Механизъм | Къде | Защо така |
-| --- | --- | --- |
-| **Popup** (`action.default_popup`) | `entrypoints/popup` | Кръгъл таймер, бутони, статистика за деня. Popup-ът се унищожава при затваряне, затова **не държи** състоянието – само го чете от storage и праща команди. |
-| **Content script** | `blocker.content.ts` | Изпълнява се на `http(s)://*/*` при `document_start`, пита background-а дали сайтът е блокиран и показва overlay в **Shadow DOM** (стиловете на сайта не влияят на нашите). Спира и видео/аудио под overlay-я. |
-| **Background (service worker)** | `background.ts` | Единственият източник на истина за таймера. В MV3 service worker-ът се спира след ~30 s бездействие, затова: (1) състоянието е в `storage`, не в променливи; (2) краят на фазата се планира с `browser.alarms`, който „събужда“ worker-а; (3) `catchUp()` приключва фаза, ако браузърът е бил затворен в момента на края ѝ. |
-| **Storage** | `utils/store.ts` | WXT `storage.defineItem` = типизирана обвивка над `browser.storage`. `local:` – настройки, таймер, статистика (оцеляват рестарт); `session:` – временните „още 5 минути“ (изтриват се при затваряне на браузъра). |
-| **Messaging** | `utils/messages.ts` | `runtime.sendMessage` от popup/content към background с типизиран discriminated union. Background връща `true` от listener-а, за да отговори асинхронно. `storage.watch()` се използва за **broadcast** – всички отворени табове и popup-ът реагират веднага на промяна. |
-| **Alarms** | `background.ts` | `phase-end` (еднократен, `when: endsAt`) и `badge-tick` (на 30 s) за обновяване на значката. `setTimeout` не е надежден в MV3, защото worker-ът може да бъде спрян. |
-| **Notifications** | `background.ts` | Известие при край на фокус/почивка (може да се изключи от настройките). |
 
 ### Разрешения (permissions)
 
