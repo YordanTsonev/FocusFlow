@@ -1,7 +1,3 @@
-/**
- * Валидация на настройки – използва се от формата в options и при импорт на JSON.
- * Не вярваме на входни данни: проверяваме тип, граници и всеки домейн поотделно.
- */
 import { DEFAULT_SETTINGS, LIMITS, type Settings } from './store';
 import { normalizeDomain } from './domain';
 

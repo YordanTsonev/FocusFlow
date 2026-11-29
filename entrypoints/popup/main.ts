@@ -1,8 +1,4 @@
-/**
- * Popup – показва се при клик върху иконата на разширението.
- * Не пази собствено състояние: чете го от storage и изпраща команди към background.
- * Popup-ът се унищожава при затваряне, затова таймерът „живее“ в background.
- */
+
 import { browser } from 'wxt/browser';
 import { send, type Message } from '@/utils/messages';
 import {
@@ -60,8 +56,6 @@ function render() {
 
   skipBtn.disabled = state.phase === 'idle';
   resetBtn.disabled = state.phase === 'idle';
-
-  // Точки за сесиите в текущия цикъл до дългата почивка.
   const n = settings.sessionsBeforeLongBreak;
   const done = state.cycleCount % n;
   cycleEl.replaceChildren();
@@ -100,7 +94,6 @@ $('open-options').addEventListener('click', () => browser.runtime.openOptionsPag
 
 $('block-site').addEventListener('click', async () => {
   try {
-    // activeTab ни дава достъп до URL-а на текущия таб, защото потребителят кликна иконата.
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     if (!tab?.url) return showMessage('Няма достъп до адреса на този таб.', 'error');
     const result = normalizeDomain(tab.url);
@@ -116,12 +109,11 @@ $('block-site').addEventListener('click', async () => {
 
 async function init() {
   settings = await getSettings();
-  const res = await send({ type: 'GET_STATE' }); // background наваксва, ако е пропуснал alarm
+  const res = await send({ type: 'GET_STATE' }); 
   state = res.ok && res.state ? res.state : await timerItem.getValue();
   render();
   await renderStats();
 
-  // Живо обновяване – когато background промени нещо, popup-ът го показва веднага.
   timerItem.watch((v) => {
     state = v;
     render();
